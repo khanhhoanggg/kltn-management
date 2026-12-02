@@ -256,13 +256,13 @@ function ModernLoginContent() {
           )}
         </div>
 
-        {/* ================= CỘT PHẢI: KHỐI ĐỎ GRADIENT QUẢN LÝ THỰC TẬP ================= */}
+        {/* ================= CỘT PHẢI: KHỐI ĐỎ GRADIENT KLTN/CĐTN ================= */}
         <div className="w-full md:w-1/2 p-8 sm:p-12 bg-gradient-to-br from-[#850824] via-[#a30b2e] to-[#dc143c] text-white flex flex-col items-center justify-center text-center select-none min-h-[220px] md:min-h-full">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Quản lý thực tập
+            Quản lý KLTN / CĐTN
           </h2>
           <p className="text-xs sm:text-[13px] text-white/90 mt-3 max-w-[260px] leading-relaxed">
-            Hệ thống quản lý sinh viên tham gia học phần thực tập
+            Hệ thống quản lý Khóa luận &amp; Chuyên đề tốt nghiệp - Khoa CNTT
           </p>
         </div>
 

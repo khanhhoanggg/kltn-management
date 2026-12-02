@@ -36,6 +36,7 @@ const statusText: Record<string, string> = {
   CHO_PHAN_BIEN: "Chờ phản biện",
   DU_DIEU_KIEN_BAO_VE: "Đủ điều kiện bảo vệ",
   DA_BAO_VE: "Đã bảo vệ",
+  DA_LUU_HO_SO: "Đã lưu hồ sơ",
   KHONG_DU_DIEU_KIEN: "Không đủ điều kiện",
 };
 
@@ -48,15 +49,18 @@ const Card = ({ children, className = "" }: { children: React.ReactNode; classNa
   </section>
 );
 
-const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
-  <input
-    {...props}
-    className={
-      "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white " +
-      (props.className || "")
-    }
-  />
-);
+const Input = (props: React.InputHTMLAttributes<HTMLInputElement>) => {
+  const hasWidth = /\b(w-|flex-)/.test(props.className || "");
+  return (
+    <input
+      {...props}
+      className={
+        `mt-1 ${hasWidth ? "" : "w-full "}rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white ` +
+        (props.className || "")
+      }
+    />
+  );
+};
 
 const Textarea = (props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <textarea
@@ -72,17 +76,20 @@ const Button = ({
   children,
   className = "",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button
-    {...props}
-    className={
-      "rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60 " +
-      className
-    }
-  >
-    {children}
-  </button>
-);
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) => {
+  const hasCustomBg = /\bbg-/.test(className);
+  return (
+    <button
+      {...props}
+      className={
+        `rounded-lg ${hasCustomBg ? "" : "bg-sky-600 hover:bg-sky-700 "}px-4 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ` +
+        className
+      }
+    >
+      {children}
+    </button>
+  );
+};
 
 export function LecturerPortal() {
   const router = useRouter();
@@ -98,9 +105,11 @@ export function LecturerPortal() {
   const [selectedReviewerId, setSelectedReviewerId] = useState<number | null>(null);
   const [councils, setCouncils] = useState<CouncilItem[]>([]);
   const [selectedCouncilId, setSelectedCouncilId] = useState<number | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [demoResult, setDemoResult] = useState("DAT");
+  const [demoCanDefend, setDemoCanDefend] = useState(true);
 
   const selectedThesis = theses.find((t) => t.id === selectedThesisId) || theses[0] || null;
   const selectedReviewerAssignment =
@@ -154,7 +163,10 @@ export function LecturerPortal() {
   }, [selectedThesis?.id]);
 
   const notify = (result: { success: boolean; message?: string }, success = "Thao tác thành công") => {
-    setMessage(result.success ? success : result.message || "Có lỗi xảy ra");
+    setMessage({
+      text: result.success ? success : result.message || "Có lỗi xảy ra",
+      type: result.success ? "success" : "error",
+    });
   };
 
   const handleConfirmThesis = async (thesisId: number, accepted: boolean) => {
@@ -196,6 +208,21 @@ export function LecturerPortal() {
       comments: String(data.get("comments") || ""),
     });
     notify(res, "Đã lưu đánh giá tiến độ giữa kỳ (BM-03)");
+    if (res.success) loadData();
+    setBusy(false);
+  };
+
+  const handleScheduleDemo = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedThesis) return;
+    setBusy(true);
+    const data = new FormData(e.currentTarget);
+    const res = await api.evaluations.scheduleDemo(selectedThesis.id, {
+      demoDate: String(data.get("demoDate")),
+      location: String(data.get("location") || "") || undefined,
+    });
+    notify(res, "Đã đặt lịch Checkpoint Demo thành công");
+    if (res.success) loadData();
     setBusy(false);
   };
 
@@ -206,13 +233,28 @@ export function LecturerPortal() {
     const data = new FormData(e.currentTarget);
     const result = String(data.get("result"));
     const comments = String(data.get("notes") || "");
-    const canDefend = result === "DAT";
+    const canDefend = result === "DAT" ? true : demoCanDefend;
+    const disqualifiedRecordUrl = !canDefend
+      ? String(data.get("disqualifiedRecordUrl") || "").trim()
+      : undefined;
+
+    if (!canDefend && !disqualifiedRecordUrl) {
+      notify({
+        success: false,
+        message: "Khi quyết định không cho bảo vệ, bắt buộc phải nhập link biên bản (BM-03 extend)",
+      });
+      setBusy(false);
+      return;
+    }
+
     const res = await api.evaluations.evaluateDemo(selectedThesis.id, {
       result,
       comments: comments || undefined,
       canDefend,
+      disqualifiedRecordUrl,
     });
     notify(res, "Đã lưu đánh giá Checkpoint Demo (BM-03)");
+    if (res.success) loadData();
     setBusy(false);
   };
 
@@ -312,7 +354,7 @@ export function LecturerPortal() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-800 dark:bg-[#090f1d] dark:text-slate-100">
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#081c33] text-white md:flex">
+      <aside className="hidden h-screen sticky top-0 w-64 shrink-0 flex-col bg-[#081c33] text-white md:flex">
         <div className="border-b border-white/10 p-5">
           <p className="font-bold">Quản lý KLTN/CĐTN</p>
           <p className="mt-1 text-xs text-sky-300">Cổng Giảng viên · ĐH Thăng Long</p>
@@ -379,9 +421,15 @@ export function LecturerPortal() {
 
         <main className="mx-auto max-w-6xl space-y-5 p-5 md:p-8">
           {message && (
-            <div className="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
-              <span>{message}</span>
-              <button onClick={() => setMessage("")}>×</button>
+            <div
+              className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${
+                message.type === "error"
+                  ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300"
+              }`}
+            >
+              <span>{message.text}</span>
+              <button onClick={() => setMessage(null)}>×</button>
             </div>
           )}
 
@@ -665,16 +713,37 @@ export function LecturerPortal() {
 
                   <Card>
                     <h3 className="font-bold text-sky-700 dark:text-sky-400">
-                      2. Đánh giá Checkpoint Demo (BM-03)
+                      2. Đặt lịch &amp; Đánh giá Checkpoint Demo (BM-03)
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
                       Điều kiện tiên quyết để sinh viên được nộp hồ sơ bảo vệ.
                     </p>
+                    <form
+                      onSubmit={handleScheduleDemo}
+                      className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2.5 dark:border-slate-800 dark:bg-slate-900/60"
+                    >
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Đặt lịch kiểm tra Demo
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <Input type="datetime-local" name="demoDate" required className="text-xs" />
+                        <Input name="location" placeholder="Phòng / Link meet..." className="text-xs" />
+                      </div>
+                      <Button disabled={busy} type="submit" className="text-xs py-1 px-3">
+                        Lưu lịch Demo
+                      </Button>
+                    </form>
                     <form onSubmit={handleEvaluateDemo} className="mt-4 space-y-4">
                       <label className="block text-sm">
                         Kết quả kiểm tra Demo
                         <select
                           name="result"
+                          value={demoResult}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDemoResult(val);
+                            setDemoCanDefend(val === "DAT");
+                          }}
                           className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-900"
                           required
                         >
@@ -682,6 +751,31 @@ export function LecturerPortal() {
                           <option value="KHONG_DAT">Chưa đạt Demo</option>
                         </select>
                       </label>
+                      {demoResult !== "DAT" && (
+                        <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/50 dark:bg-amber-950/30">
+                          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={demoCanDefend}
+                              onChange={(e) => setDemoCanDefend(e.target.checked)}
+                              className="rounded border-slate-300"
+                            />
+                            <span>Vẫn cho phép tiếp tục nộp hồ sơ bảo vệ (gia hạn sửa)</span>
+                          </label>
+                          {!demoCanDefend && (
+                            <label className="block text-xs font-semibold text-rose-700 dark:text-rose-300">
+                              Link biên bản không cho bảo vệ (BM-03 extend) *
+                              <Input
+                                name="disqualifiedRecordUrl"
+                                type="url"
+                                required
+                                placeholder="https://example.com/bien-ban-bm03.pdf"
+                                className="mt-1"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      )}
                       <label className="block text-sm">
                         Ghi chú / Yêu cầu bổ sung
                         <Textarea
@@ -1073,7 +1167,10 @@ export function LecturerPortal() {
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div>
                                     <span className="text-xs font-bold text-sky-600">
-                                      #{a.orderNumber || "—"} · Giờ: {a.scheduledTime || "Chưa đặt"}
+                                      #{a.orderNumber || "—"} · Giờ:{" "}
+                                      {a.scheduledTime
+                                        ? new Date(a.scheduledTime).toLocaleString("vi-VN")
+                                        : "Chưa đặt"}
                                     </span>
                                     <h4 className="font-bold text-base mt-0.5">{a.thesis.title}</h4>
                                     <p className="text-xs text-slate-500">
@@ -1093,7 +1190,7 @@ export function LecturerPortal() {
                                   {/* Form Thành viên chấm điểm BM-07 */}
                                   <form onSubmit={(e) => handleScoreCouncil(a.id, e)} className="space-y-2">
                                     <p className="text-xs font-bold text-sky-600">Chấm điểm cá nhân (BM-07):</p>
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                       <Input
                                         type="number"
                                         step="0.1"
@@ -1102,12 +1199,12 @@ export function LecturerPortal() {
                                         name="score"
                                         required
                                         placeholder="Điểm (0-10)"
-                                        className="w-32"
+                                        className="w-28 shrink-0"
                                       />
                                       <Input
                                         name="comments"
                                         placeholder="Nhận xét câu hỏi / trả lời..."
-                                        className="flex-1"
+                                        className="flex-1 min-w-[160px]"
                                       />
                                       <Button disabled={busy} type="submit" className="text-xs shrink-0">
                                         Lưu điểm

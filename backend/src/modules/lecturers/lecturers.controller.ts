@@ -49,6 +49,7 @@ export async function create(req: Request, res: Response) {
       title,
       department,
       maxStudents,
+      roles,
     } = req.body;
 
     const data = await lecturerService.createLecturer({
@@ -61,6 +62,7 @@ export async function create(req: Request, res: Response) {
       title,
       department,
       maxStudents,
+      roles,
     });
 
     return res.status(201).json({ success: true, data });

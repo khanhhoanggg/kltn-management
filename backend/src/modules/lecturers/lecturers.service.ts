@@ -119,11 +119,14 @@ export async function createLecturer(input: CreateLecturerInput) {
     }
   }
 
-  const role = await prisma.role.findUnique({
-    where: { name: RoleName.GVHD },
+  const requestedRoles: RoleName[] =
+    input.roles && input.roles.length > 0 ? Array.from(new Set(input.roles)) : [RoleName.GVHD];
+
+  const roleRecords = await prisma.role.findMany({
+    where: { name: { in: requestedRoles } },
   });
-  if (!role) {
-    throw new Error("Role GVHD chưa được seed");
+  if (roleRecords.length === 0) {
+    throw new Error("Role giảng viên chưa được seed");
   }
 
   const passwordHash = await bcrypt.hash(input.password, 10);
@@ -137,7 +140,7 @@ export async function createLecturer(input: CreateLecturerInput) {
         phone: input.phone?.trim() || null,
         status: "ACTIVE",
         roles: {
-          create: { roleId: role.id },
+          create: roleRecords.map((r) => ({ roleId: r.id })),
         },
       },
     });

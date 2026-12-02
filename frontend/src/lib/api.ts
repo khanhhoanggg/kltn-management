@@ -202,6 +202,7 @@ export interface CouncilItem {
     scheduledTime?: string | null;
     councilScore?: number | null;
     finalScore?: number | null;
+    isClosed?: boolean;
     thesis: {
       title?: string;
       student?: { studentCode?: string; user?: { fullName: string } };
@@ -223,9 +224,10 @@ export interface DefenseSubmission {
   supervisorDecision?: string;
   supervisorComments?: string;
   facultyApprovalStatus: string;
+  facultyNote?: string | null;
   thesis?: {
-    reviewerAssignment?: { reviewerScore?: number };
-    councilAssignment?: { councilScore?: number };
+    reviewerAssignment?: { reviewerScore?: number | null };
+    councilAssignment?: { councilScore?: number | null; finalScore?: number | null };
   };
 }
 

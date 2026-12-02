@@ -17,32 +17,34 @@ export async function getAll(req: AuthRequest, res: Response) {
   try {
     const { semesterId, status, studentId, supervisorId, type } = req.query;
     const roles = req.user?.roles ?? [];
-    const isStaffOrLecturer = roles.some((r) =>
-      [
-        "ADMIN",
-        "GIAO_VU",
-        "LANH_DAO",
-        "GVHD",
-        "GVPB",
-        "THANH_VIEN_HD",
-        "THU_KY_HD",
-      ].includes(r),
+    const isAdminOrStaff = roles.some((r) =>
+      ["ADMIN", "GIAO_VU", "LANH_DAO"].includes(r),
     );
 
     let effectiveStudentId = studentId ? Number(studentId) : undefined;
-    if (!isStaffOrLecturer && roles.includes("SINH_VIEN") && req.user) {
-      const myStudentId = await getStudentIdOfUser(req.user.userId);
-      if (!myStudentId) {
-        return res.json({ success: true, data: [] });
+    let effectiveSupervisorId = supervisorId ? Number(supervisorId) : undefined;
+
+    if (!isAdminOrStaff && req.user) {
+      if (roles.includes("SINH_VIEN")) {
+        const myStudentId = await getStudentIdOfUser(req.user.userId);
+        if (!myStudentId) {
+          return res.json({ success: true, data: [] });
+        }
+        effectiveStudentId = myStudentId;
+      } else {
+        const myLecturerId = await getLecturerIdOfUser(req.user.userId);
+        if (!myLecturerId) {
+          return res.json({ success: true, data: [] });
+        }
+        effectiveSupervisorId = myLecturerId;
       }
-      effectiveStudentId = myStudentId;
     }
 
     const data = await thesisService.getAllTheses({
       semesterId: semesterId ? Number(semesterId) : undefined,
       status: status as string | undefined,
       studentId: effectiveStudentId,
-      supervisorId: supervisorId ? Number(supervisorId) : undefined,
+      supervisorId: effectiveSupervisorId,
       type: type as string | undefined,
     });
 
@@ -66,23 +68,42 @@ export async function getById(req: AuthRequest, res: Response) {
     }
 
     const roles = req.user?.roles ?? [];
-    const isStaffOrLecturer = roles.some((r) =>
-      [
-        "ADMIN",
-        "GIAO_VU",
-        "LANH_DAO",
-        "GVHD",
-        "GVPB",
-        "THANH_VIEN_HD",
-        "THU_KY_HD",
-      ].includes(r),
+    const isAdminOrStaff = roles.some((r) =>
+      ["ADMIN", "GIAO_VU", "LANH_DAO"].includes(r),
     );
-    if (!isStaffOrLecturer && roles.includes("SINH_VIEN") && req.user) {
-      const myStudentId = await getStudentIdOfUser(req.user.userId);
-      if (!myStudentId || data.studentId !== myStudentId) {
-        return res
-          .status(403)
-          .json({ success: false, message: "Bạn không có quyền xem hồ sơ này" });
+    if (!isAdminOrStaff && req.user) {
+      if (roles.includes("SINH_VIEN")) {
+        const myStudentId = await getStudentIdOfUser(req.user.userId);
+        if (!myStudentId || data.studentId !== myStudentId) {
+          return res
+            .status(403)
+            .json({ success: false, message: "Bạn không có quyền xem hồ sơ này" });
+        }
+      } else {
+        const myLecturerId = await getLecturerIdOfUser(req.user.userId);
+        if (!myLecturerId || data.supervisorId !== myLecturerId) {
+          const isReviewerOrCouncil = await prisma.thesis.findFirst({
+            where: {
+              id,
+              OR: [
+                { reviewerAssignment: { reviewerId: myLecturerId ?? -1 } },
+                {
+                  councilAssignment: {
+                    council: {
+                      members: { some: { lecturerId: myLecturerId ?? -1 } },
+                    },
+                  },
+                },
+              ],
+            },
+            select: { id: true },
+          });
+          if (!isReviewerOrCouncil) {
+            return res
+              .status(403)
+              .json({ success: false, message: "Bạn không có quyền xem hồ sơ này" });
+          }
+        }
       }
     }
 

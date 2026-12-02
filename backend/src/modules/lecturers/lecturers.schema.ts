@@ -14,6 +14,9 @@ export const createLecturerSchema = z.object({
     .int()
     .positive("maxStudents phải là số nguyên dương")
     .optional(),
+  roles: z
+    .array(z.enum(["GVHD", "GVPB", "THANH_VIEN_HD", "THU_KY_HD"] as const))
+    .optional(),
 });
 
 export const updateLecturerSchema = z.object({

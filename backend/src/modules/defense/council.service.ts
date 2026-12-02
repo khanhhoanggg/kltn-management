@@ -147,12 +147,23 @@ export async function assignThesisToCouncil(
     );
   }
 
+  let parsedScheduledTime: Date | null = null;
+  if (input.scheduledTime) {
+    const d = new Date(input.scheduledTime);
+    if (Number.isNaN(d.getTime())) {
+      throw new Error(
+        "Khung giờ bảo vệ không hợp lệ (vui lòng chọn ngày giờ hợp lệ)",
+      );
+    }
+    parsedScheduledTime = d;
+  }
+
   const assignment = await prisma.councilThesisAssignment.create({
     data: {
       councilId,
       thesisId: input.thesisId,
       orderNumber: input.orderNumber ?? 1,
-      scheduledTime: input.scheduledTime ? new Date(input.scheduledTime) : null,
+      scheduledTime: parsedScheduledTime,
     },
     include: {
       council: true,
@@ -326,6 +337,12 @@ export async function closeThesisRecord(assignmentId: number) {
 
   if (!assignment) {
     throw new Error("Không tìm thấy đề tài");
+  }
+
+  if (assignment.finalScore === null || assignment.finalScore === undefined) {
+    throw new Error(
+      "Chưa lập biên bản & tính điểm tổng kết (BM-08), không thể đóng hồ sơ",
+    );
   }
 
   return prisma.$transaction(async (tx) => {

@@ -56,7 +56,7 @@ router.post(
 router.patch(
   "/assignments/:assignmentId/finalize",
   authenticate,
-  authorize("THU_KY_HD", "ADMIN", "GIAO_VU"),
+  authorize("THU_KY_HD", "THANH_VIEN_HD", "GVHD", "ADMIN", "GIAO_VU"),
   validate(finalizeMinuteSchema),
   controller.finalizeMinute,
 );

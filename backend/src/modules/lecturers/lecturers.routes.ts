@@ -10,11 +10,11 @@ import * as controller from "./lecturers.controller.js";
 
 const router = Router();
 
-// Xem: Admin, Giáo vụ, Lãnh đạo (SV cũng có thể xem danh sách GV công bố – tùy bạn mở rộng sau)
+// Xem: Admin, Giáo vụ, Lãnh đạo, Giảng viên, Sinh viên (để SV chọn GVHD khi đăng ký)
 router.get(
   "/",
   authenticate,
-  authorize("ADMIN", "GIAO_VU", "LANH_DAO"),
+  authorize("ADMIN", "GIAO_VU", "LANH_DAO", "GVHD", "SINH_VIEN"),
   controller.getAll,
 );
 

@@ -20,6 +20,16 @@ const thesisInclude = {
     },
   },
   field: true,
+  defenseSubmission: true,
+  reviewerAssignment: {
+    include: {
+      reviewer: {
+        include: {
+          user: { select: { id: true, fullName: true, email: true } },
+        },
+      },
+    },
+  },
 } as const;
 
 export async function getAllTheses(filters?: {

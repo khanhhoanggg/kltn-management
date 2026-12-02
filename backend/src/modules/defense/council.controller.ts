@@ -154,6 +154,35 @@ export async function scoreAssignment(req: AuthRequest, res: Response) {
 export async function finalizeMinute(req: AuthRequest, res: Response) {
   try {
     const assignmentId = Number(req.params.assignmentId);
+    const roles = req.user?.roles ?? [];
+    const isAdminOrSecretaryRole = roles.some((r) =>
+      ["ADMIN", "GIAO_VU", "THU_KY_HD"].includes(r),
+    );
+
+    if (!isAdminOrSecretaryRole && req.user) {
+      const lecturerId = await getLecturerIdOfUser(req.user.userId);
+      const isCouncilSecretary = lecturerId
+        ? await prisma.councilThesisAssignment.findFirst({
+            where: {
+              id: assignmentId,
+              council: {
+                members: {
+                  some: { lecturerId, role: "THU_KY" },
+                },
+              },
+            },
+            select: { id: true },
+          })
+        : null;
+
+      if (!isCouncilSecretary) {
+        return res.status(403).json({
+          success: false,
+          message: "Chỉ Thư ký Hội đồng hoặc Giáo vụ mới được lập biên bản",
+        });
+      }
+    }
+
     const { minuteNotes, minuteFileUrl } = req.body;
 
     const data = await service.finalizeDefenseMinute(assignmentId, {

@@ -16,6 +16,8 @@ const submissionInclude = {
       },
       semester: true,
       field: true,
+      reviewerAssignment: true,
+      councilAssignment: true,
     },
   },
 } as const;
@@ -190,18 +192,7 @@ export async function facultyReview(
   }
 
   return prisma.$transaction(async (tx) => {
-    const updatedSubmission = await tx.defenseSubmission.update({
-      where: { thesisId },
-      data: {
-        hardCopyReceived: input.hardCopyReceived,
-        hardCopyReceivedAt: input.hardCopyReceived ? new Date() : null,
-        facultyApprovalStatus: input.facultyApprovalStatus,
-        facultyNote: input.facultyNote?.trim() || null,
-      },
-      include: submissionInclude,
-    });
-
-    // Cập nhật trạng thái đề tài tương ứng
+    // Cập nhật trạng thái đề tài tương ứng trước khi trả về submissionInclude
     let nextThesisStatus = submission.thesis.status;
     if (input.facultyApprovalStatus === "DA_DUYET") {
       nextThesisStatus = "CHO_PHAN_BIEN"; // Sẵn sàng chuyển sang phân công GVPB
@@ -214,6 +205,17 @@ export async function facultyReview(
     await tx.thesis.update({
       where: { id: thesisId },
       data: { status: nextThesisStatus },
+    });
+
+    const updatedSubmission = await tx.defenseSubmission.update({
+      where: { thesisId },
+      data: {
+        hardCopyReceived: input.hardCopyReceived,
+        hardCopyReceivedAt: input.hardCopyReceived ? new Date() : null,
+        facultyApprovalStatus: input.facultyApprovalStatus,
+        facultyNote: input.facultyNote?.trim() || null,
+      },
+      include: submissionInclude,
     });
 
     // Tự động thông báo kết quả duyệt hồ sơ cho sinh viên

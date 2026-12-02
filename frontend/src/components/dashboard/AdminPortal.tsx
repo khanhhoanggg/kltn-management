@@ -29,6 +29,7 @@ const statusText: Record<string, string> = {
   CHO_PHAN_BIEN: "Chờ phản biện",
   DU_DIEU_KIEN_BAO_VE: "Đủ điều kiện bảo vệ",
   DA_BAO_VE: "Đã bảo vệ",
+  DA_LUU_HO_SO: "Đã lưu hồ sơ",
   KHONG_DU_DIEU_KIEN: "Không đủ điều kiện",
 };
 
@@ -210,6 +211,7 @@ export function AdminPortal() {
   const handleCreateLecturer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const selectedRoles = fd.getAll("roles").map(String);
     const body = {
       staffCode: fd.get("staffCode") || undefined,
       fullName: fd.get("fullName"),
@@ -219,6 +221,7 @@ export function AdminPortal() {
       title: fd.get("title") || undefined,
       department: fd.get("department") || undefined,
       maxStudents: fd.get("maxStudents") ? Number(fd.get("maxStudents")) : undefined,
+      roles: selectedRoles.length > 0 ? selectedRoles : ["GVHD"],
     };
     const res = await api.lecturers.create(body);
     if (res.success) {
@@ -324,20 +327,43 @@ export function AdminPortal() {
   };
 
   // Duyệt điều kiện hồ sơ bảo vệ (UC-25)
-  const handleFacultyApproval = async (thesisId: number, approved: boolean) => {
-    const notes = prompt(approved ? "Ghi chú duyệt (nếu có):" : "Lý do từ chối hồ sơ bảo vệ:");
-    if (notes === null) return;
+  const handleFacultyApproval = async (
+    thesisId: number,
+    status: "DA_DUYET" | "YEU_CAU_CHINH_SUA" | "BI_LOAI",
+    hardCopyReceived = false,
+    facultyNote?: string,
+  ) => {
     const res = await api.defense.facultyApproval(thesisId, {
-      hardCopyReceived: true,
-      facultyApprovalStatus: approved ? "DA_DUYET" : "BI_LOAI",
-      facultyNote: notes || undefined,
+      hardCopyReceived,
+      facultyApprovalStatus: status,
+      facultyNote: facultyNote || undefined,
     });
     if (res.success) {
-      notify(approved ? "Đã duyệt hồ sơ bảo vệ!" : "Đã từ chối hồ sơ bảo vệ.");
+      notify(
+        status === "DA_DUYET"
+          ? "Đã duyệt hồ sơ bảo vệ!"
+          : status === "YEU_CAU_CHINH_SUA"
+            ? "Đã trả hồ sơ yêu cầu sinh viên chỉnh sửa!"
+            : "Đã từ chối hồ sơ bảo vệ.",
+      );
+      setActiveModal(null);
       loadData();
     } else {
       notify(res.message || "Lỗi duyệt hồ sơ", "error");
     }
+  };
+
+  const handleReviewSubmissionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedThesis) return;
+    const fd = new FormData(e.currentTarget);
+    const status = String(fd.get("facultyApprovalStatus")) as
+      | "DA_DUYET"
+      | "YEU_CAU_CHINH_SUA"
+      | "BI_LOAI";
+    const hardCopyReceived = fd.get("hardCopyReceived") === "on";
+    const facultyNote = String(fd.get("facultyNote") || "").trim();
+    await handleFacultyApproval(selectedThesis.id, status, hardCopyReceived, facultyNote);
   };
 
   // Duyệt Yêu cầu thay đổi (Change Request)
@@ -415,6 +441,21 @@ export function AdminPortal() {
       loadData();
     } else {
       notify(res.message || "Lỗi xếp lịch bảo vệ", "error");
+    }
+  };
+
+  // Lập biên bản & Tính điểm tổng kết (BM-08)
+  const handleFinalizeCouncilAssignment = async (assignmentId: number) => {
+    const minuteNotes = prompt("Ghi chú biên bản Hội đồng (nếu có):");
+    if (minuteNotes === null) return;
+    const res = await api.defense.councils.finalizeMinute(assignmentId, {
+      minuteNotes: minuteNotes || undefined,
+    });
+    if (res.success) {
+      notify("Đã lập biên bản và tính điểm tổng kết thành công!");
+      loadData();
+    } else {
+      notify(res.message || "Lỗi lập biên bản tổng kết", "error");
     }
   };
 
@@ -496,7 +537,7 @@ export function AdminPortal() {
       {/* Toast message */}
       {message && (
         <div
-          className={`fixed top-4 right-4 z-50 rounded-xl px-4 py-3 shadow-xl text-sm font-semibold transition flex items-center gap-2 ${
+          className={`fixed top-4 right-4 z-[70] rounded-xl px-4 py-3 shadow-xl text-sm font-semibold transition flex items-center gap-2 ${
             message.type === "success" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
           }`}
         >
@@ -506,7 +547,7 @@ export function AdminPortal() {
       )}
 
       {/* SIDEBAR */}
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#111c2e] text-white md:flex">
+      <aside className="hidden h-screen sticky top-0 w-64 shrink-0 flex-col bg-[#111c2e] text-white md:flex">
         <div className="border-b border-white/10 p-5">
           <p className="font-bold text-lg text-sky-400">KLTN Management</p>
           <p className="text-xs text-slate-400 mt-1">Cổng Quản trị & Giáo vụ</p>
@@ -649,9 +690,9 @@ export function AdminPortal() {
                         const name = f.name ?? f.fieldName ?? "Chưa phân loại";
                         const count = f._count?.theses ?? f.thesisCount ?? 0;
                         return (
-                          <div key={id} className="flex justify-between items-center text-xs p-2 rounded bg-slate-50 dark:bg-slate-900">
-                            <span className="font-medium truncate max-w-[200px]">{name}</span>
-                            <span className="font-bold text-sky-600">{count} đề tài</span>
+                          <div key={id} className="flex justify-between items-center gap-2 text-xs p-2 rounded bg-slate-50 dark:bg-slate-900">
+                            <span className="font-medium truncate">{name}</span>
+                            <span className="font-bold text-sky-600 whitespace-nowrap shrink-0">{count} đề tài</span>
                           </div>
                         );
                       })
@@ -748,9 +789,14 @@ export function AdminPortal() {
                             ) : (
                               <span className="text-amber-500 text-xs">Chưa phân công</span>
                             )}
+                            {t.reviewerAssignment?.reviewer?.user?.fullName && (
+                              <p className="mt-0.5 text-xs text-indigo-600 dark:text-indigo-400">
+                                GVPB: {t.reviewerAssignment.reviewer.user.fullName}
+                              </p>
+                            )}
                           </td>
                           <td className="px-4 py-3">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="inline-block whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                               {statusText[t.status] || t.status}
                             </span>
                           </td>
@@ -783,13 +829,30 @@ export function AdminPortal() {
 
                               {/* 3. Duyệt hồ sơ bảo vệ nếu ở trạng thái chờ duyệt */}
                               {t.status === "CHO_DUYET_HO_SO" && (
-                                <button
-                                  onClick={() => handleFacultyApproval(t.id, true)}
-                                  className="rounded bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-300"
-                                  title="Duyệt hồ sơ đủ điều kiện bảo vệ (UC-25)"
-                                >
-                                  Duyệt HS
-                                </button>
+                                <>
+                                  <button
+                                    onClick={() => {
+                                      setSelectedThesis(t);
+                                      setActiveModal("reviewSubmission");
+                                    }}
+                                    className="rounded bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-300"
+                                    title="Kiểm tra bản cứng & Duyệt hồ sơ bảo vệ (UC-25)"
+                                  >
+                                    Duyệt HS
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      const note = prompt("Nội dung yêu cầu sinh viên chỉnh sửa & nộp lại:");
+                                      if (note !== null) {
+                                        handleFacultyApproval(t.id, "YEU_CAU_CHINH_SUA", false, note);
+                                      }
+                                    }}
+                                    className="rounded bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300"
+                                    title="Trả hồ sơ yêu cầu SV chỉnh sửa & nộp lại"
+                                  >
+                                    Yêu cầu sửa
+                                  </button>
+                                </>
                               )}
 
                               {/* 4. Phân công phản biện */}
@@ -802,7 +865,7 @@ export function AdminPortal() {
                                   className="rounded bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300"
                                   title="Phân công Giảng viên phản biện (UC-26)"
                                 >
-                                  Gán GVPB
+                                  {t.reviewerAssignment ? "Đổi GVPB" : "Gán GVPB"}
                                 </button>
                               )}
                             </div>
@@ -895,7 +958,7 @@ export function AdminPortal() {
                                   <p className="font-bold truncate">{a.thesis.title}</p>
                                   <p className="text-slate-500 text-[11px]">
                                     SV: {a.thesis.student?.user?.fullName} ({a.thesis.student?.studentCode}) · Giờ:{" "}
-                                    {a.scheduledTime || "Chưa đặt"}
+                                    {a.scheduledTime ? new Date(a.scheduledTime).toLocaleString("vi-VN") : "Chưa đặt"}
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -903,16 +966,30 @@ export function AdminPortal() {
                                     <span className="font-bold text-emerald-600 text-sm">
                                       {a.finalScore} đ
                                     </span>
+                                  ) : a.councilScore !== null && a.councilScore !== undefined ? (
+                                    <button
+                                      onClick={() => handleFinalizeCouncilAssignment(a.id)}
+                                      className="rounded bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300"
+                                      title="Lập biên bản & Tính điểm tổng kết (BM-08)"
+                                    >
+                                      Tính điểm TK
+                                    </button>
                                   ) : (
                                     <span className="text-slate-400">Chưa có điểm</span>
                                   )}
-                                  <button
-                                    onClick={() => handleCloseCouncilAssignment(a.id)}
-                                    className="text-xs text-slate-400 hover:text-rose-600"
-                                    title="Đóng hồ sơ cuối kỳ (UC-31)"
-                                  >
-                                    Đóng
-                                  </button>
+                                  {a.isClosed ? (
+                                    <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                                      Đã đóng
+                                    </span>
+                                  ) : a.finalScore !== null && a.finalScore !== undefined ? (
+                                    <button
+                                      onClick={() => handleCloseCouncilAssignment(a.id)}
+                                      className="text-xs text-slate-500 hover:text-rose-600 font-semibold"
+                                      title="Đóng hồ sơ cuối kỳ (UC-31)"
+                                    >
+                                      Đóng
+                                    </button>
+                                  ) : null}
                                 </div>
                               </div>
                             ))
@@ -1070,7 +1147,9 @@ export function AdminPortal() {
                           <td className="px-4 py-2.5 font-bold text-sky-600">{s.studentCode}</td>
                           <td className="px-4 py-2.5 font-medium">{s.user.fullName}</td>
                           <td className="px-4 py-2.5 text-slate-500">{s.user.email}</td>
-                          <td className="px-4 py-2.5">{s.className || "—"}</td>
+                          <td className="px-4 py-2.5">
+                            {s.cohort ? `${s.className || "—"} (${s.cohort})` : s.className || "—"}
+                          </td>
                           <td className="px-4 py-2.5">{s.major || "—"}</td>
                         </tr>
                       ))}
@@ -1358,6 +1437,28 @@ export function AdminPortal() {
               />
             </div>
           </div>
+          <div>
+            <label className="font-semibold text-xs block mb-1.5">Vai trò hệ thống</label>
+            <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 p-2.5 dark:border-slate-800">
+              {[
+                { value: "GVHD", label: "GVHD (Hướng dẫn)", defaultChecked: true },
+                { value: "GVPB", label: "GVPB (Phản biện)", defaultChecked: false },
+                { value: "THANH_VIEN_HD", label: "Thành viên Hội đồng", defaultChecked: false },
+                { value: "THU_KY_HD", label: "Thư ký Hội đồng", defaultChecked: false },
+              ].map((r) => (
+                <label key={r.value} className="flex items-center gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="roles"
+                    value={r.value}
+                    defaultChecked={r.defaultChecked}
+                    className="rounded border-slate-300"
+                  />
+                  <span>{r.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <Button variant="secondary" type="button" onClick={() => setActiveModal(null)}>
               Hủy
@@ -1591,8 +1692,8 @@ export function AdminPortal() {
             <div>
               <label className="font-semibold text-xs">Khung giờ bảo vệ</label>
               <input
+                type="datetime-local"
                 name="scheduledTime"
-                placeholder="08:30 - 09:15"
                 className="w-full mt-1 rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-900"
               />
             </div>
@@ -1602,6 +1703,57 @@ export function AdminPortal() {
               Hủy
             </Button>
             <Button type="submit">Lưu xếp lịch</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* 6b. Modal Duyệt hồ sơ bảo vệ (UC-25) */}
+      <Modal
+        title="Kiểm tra & Duyệt Hồ sơ Bảo vệ"
+        isOpen={activeModal === "reviewSubmission" && Boolean(selectedThesis)}
+        onClose={() => setActiveModal(null)}
+      >
+        <form onSubmit={handleReviewSubmissionSubmit} className="space-y-4 text-sm">
+          <div className="rounded-lg bg-slate-50 p-3 text-xs space-y-1 dark:bg-slate-900">
+            <p className="font-bold text-slate-800 dark:text-slate-100">{selectedThesis?.title}</p>
+            <p className="text-slate-500">
+              SV: {selectedThesis?.student?.user?.fullName} ({selectedThesis?.student?.studentCode})
+            </p>
+            <p className="text-slate-500">
+              Đạo văn: <b>{selectedThesis?.defenseSubmission?.plagiarismRate ?? "—"}%</b> · Quyết định GVHD:{" "}
+              <b>{selectedThesis?.defenseSubmission?.supervisorDecision || "Chưa đánh giá"}</b>
+            </p>
+          </div>
+          <label className="flex items-center gap-2 rounded-lg border border-slate-200 p-3 text-xs font-semibold cursor-pointer dark:border-slate-800">
+            <input type="checkbox" name="hardCopyReceived" className="rounded border-slate-300" />
+            <span>Đã nhận bản cứng có chữ ký của GVHD</span>
+          </label>
+          <div>
+            <label className="font-semibold text-xs">Kết quả xét duyệt</label>
+            <select
+              name="facultyApprovalStatus"
+              defaultValue="DA_DUYET"
+              className="w-full mt-1 rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-900"
+            >
+              <option value="DA_DUYET">Phê duyệt (Chuyển sang Phản biện)</option>
+              <option value="YEU_CAU_CHINH_SUA">Yêu cầu chỉnh sửa &amp; nộp lại</option>
+              <option value="BI_LOAI">Từ chối / Loại hồ sơ</option>
+            </select>
+          </div>
+          <div>
+            <label className="font-semibold text-xs">Ghi chú của Giáo vụ</label>
+            <textarea
+              name="facultyNote"
+              rows={3}
+              placeholder="Ghi chú duyệt hoặc lý do yêu cầu chỉnh sửa..."
+              className="w-full mt-1 rounded-lg border border-slate-300 p-2 dark:border-slate-700 dark:bg-slate-900"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <Button variant="secondary" type="button" onClick={() => setActiveModal(null)}>
+              Hủy
+            </Button>
+            <Button type="submit">Xác nhận</Button>
           </div>
         </form>
       </Modal>

@@ -12,6 +12,7 @@ import {
   ActiveSemester,
   CheckpointDemo,
   DefenseSubmission,
+  LecturerItem,
   Log,
   MidtermEvaluation,
   Suggestion,
@@ -31,7 +32,21 @@ const statusText: Record<string, string> = {
   CHO_PHAN_BIEN: "Chờ phản biện",
   DU_DIEU_KIEN_BAO_VE: "Đủ điều kiện bảo vệ",
   DA_BAO_VE: "Đã bảo vệ",
+  DA_LUU_HO_SO: "Đã lưu hồ sơ",
   KHONG_DU_DIEU_KIEN: "Không đủ điều kiện",
+};
+
+const evalResultText: Record<string, string> = {
+  DAT: "Đạt",
+  CANH_BAO: "Cảnh báo",
+  KHONG_DAT: "Không đạt",
+};
+
+const approvalText: Record<string, string> = {
+  CHO_DUYET: "Chờ duyệt",
+  DA_DUYET: "Đã duyệt",
+  YEU_CAU_CHINH_SUA: "Yêu cầu chỉnh sửa",
+  BI_LOAI: "Bị loại",
 };
 
 const formatDate = (value?: string) =>
@@ -167,13 +182,15 @@ export function StudentPortal() {
     setMessage(result.success ? success : result.message || "Có lỗi xảy ra");
 
   const currentScore = useMemo(() => {
+    const finalScore = submission?.thesis?.councilAssignment?.finalScore;
+    if (finalScore != null) return Number(finalScore).toFixed(2);
     const council = submission?.thesis?.councilAssignment?.councilScore;
     const reviewer = submission?.thesis?.reviewerAssignment?.reviewerScore;
-    if (submission?.supervisorScore === undefined && reviewer === undefined && council === undefined) return null;
+    if (submission?.supervisorScore == null || reviewer == null || council == null) return null;
     return (
-      Number(submission?.supervisorScore || 0) * 0.3 +
-      Number(reviewer || 0) * 0.2 +
-      Number(council || 0) * 0.5
+      Number(submission.supervisorScore) * 0.3 +
+      Number(reviewer) * 0.2 +
+      Number(council) * 0.5
     ).toFixed(2);
   }, [submission]);
 
@@ -187,7 +204,7 @@ export function StudentPortal() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-800 dark:bg-[#090f1d] dark:text-slate-100">
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#0c2340] text-white md:flex">
+      <aside className="hidden h-screen sticky top-0 w-64 shrink-0 flex-col bg-[#0c2340] text-white md:flex">
         <div className="border-b border-white/10 p-5">
           <p className="font-bold">Quản lý KLTN/CĐTN</p>
           <p className="mt-1 text-xs text-slate-300">Cổng Sinh viên · ĐH Thăng Long</p>
@@ -298,7 +315,10 @@ export function StudentPortal() {
               demo={demo}
               submission={submission}
               score={currentScore}
-              reload={() => thesis && loadThesisDetail(thesis.id)}
+              reload={() => {
+                load();
+                if (thesis) loadThesisDetail(thesis.id);
+              }}
               notify={notify}
             />
           )}
@@ -330,10 +350,16 @@ function Internship({
 }: InternshipProps) {
   const [fields, setFields] = useState<ActiveField[]>([]);
   const [semester, setSemester] = useState<ActiveSemester | null>(null);
+  const [lecturers, setLecturers] = useState<LecturerItem[]>([]);
+  const [regTitle, setRegTitle] = useState("");
+  const [regDescription, setRegDescription] = useState("");
+  const [regFieldId, setRegFieldId] = useState("");
+  const [regSupervisorId, setRegSupervisorId] = useState("");
 
   useEffect(() => {
     api.fields.active().then((x) => setFields(x.data || []));
     api.semesters.active().then((x) => setSemester(x.data || null));
+    api.lecturers.getAll().then((x) => setLecturers(x.data || []));
   }, []);
 
   const register = async (event: FormEvent<HTMLFormElement>) => {
@@ -452,8 +478,14 @@ function Internship({
                   {s.field?.name || "Chung"} · GV {s.lecturer?.user?.fullName || "—"} · {s.maxSlots} suất
                 </p>
                 <button
-                  onClick={() => setShowRegister(true)}
-                  className="mt-3 text-sm font-semibold text-sky-600"
+                  onClick={() => {
+                    setRegTitle(s.title || "");
+                    setRegDescription(s.description || "");
+                    setRegFieldId(s.field?.id ? String(s.field.id) : "");
+                    setRegSupervisorId(s.lecturerId ? String(s.lecturerId) : "");
+                    setShowRegister(true);
+                  }}
+                  className="mt-3 text-sm font-semibold text-sky-600 hover:underline"
                 >
                   Chọn đề tài này
                 </button>
@@ -470,7 +502,12 @@ function Internship({
           <form onSubmit={register} className="mt-4 grid gap-4 md:grid-cols-2">
             <label className="text-sm">
               Tên đề tài
-              <Input name="title" required />
+              <Input
+                name="title"
+                value={regTitle}
+                onChange={(e) => setRegTitle(e.target.value)}
+                required
+              />
             </label>
             <label className="text-sm">
               Loại hình
@@ -481,7 +518,12 @@ function Internship({
             </label>
             <label className="text-sm">
               Lĩnh vực
-              <select name="fieldId" className="mt-1 w-full rounded-lg border p-2 dark:bg-slate-900">
+              <select
+                name="fieldId"
+                value={regFieldId}
+                onChange={(e) => setRegFieldId(e.target.value)}
+                className="mt-1 w-full rounded-lg border p-2 dark:bg-slate-900"
+              >
                 <option value="">Chọn lĩnh vực</option>
                 {fields.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -491,12 +533,29 @@ function Internship({
               </select>
             </label>
             <label className="text-sm">
-              Mã GVHD (nếu đã chọn)
-              <Input name="supervisorId" type="number" min="1" />
+              Giảng viên hướng dẫn (nếu đã chọn)
+              <select
+                name="supervisorId"
+                value={regSupervisorId}
+                onChange={(e) => setRegSupervisorId(e.target.value)}
+                className="mt-1 w-full rounded-lg border p-2 dark:bg-slate-900"
+              >
+                <option value="">Chọn giảng viên hướng dẫn</option>
+                {lecturers.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.user.fullName} ({l.degree || "GV"})
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="text-sm md:col-span-2">
               Mô tả
-              <Textarea name="description" rows={3} />
+              <Textarea
+                name="description"
+                rows={3}
+                value={regDescription}
+                onChange={(e) => setRegDescription(e.target.value)}
+              />
             </label>
             <label className="text-sm md:col-span-2">
               Link đề cương / file BM-01
@@ -680,6 +739,16 @@ function Defense({
     if (!thesis) return;
     setSubmitting(true);
     const d = new FormData(e.currentTarget);
+    const plagiarismRate = Number(d.get("plagiarismRate"));
+    if (Number.isNaN(plagiarismRate) || plagiarismRate < 0 || plagiarismRate >= 20) {
+      notify({
+        success: false,
+        message: "Tỷ lệ đạo văn phải nhỏ hơn 20% theo quy định trước khi nộp hồ sơ",
+      });
+      setSubmitting(false);
+      return;
+    }
+
     const report = await uploadFile(d.get("report") as File);
     const slide = await uploadFile(d.get("slide") as File);
     const plagiarism = await uploadFile(d.get("plagiarism") as File);
@@ -695,7 +764,7 @@ function Defense({
       slideFileUrl: slide,
       plagiarismFileUrl: plagiarism,
       sourceCodeUrl: d.get("sourceCodeUrl"),
-      plagiarismRate: Number(d.get("plagiarismRate")),
+      plagiarismRate,
     });
 
     notify(result, "Đã nộp hồ sơ bảo vệ");
@@ -717,7 +786,7 @@ function Defense({
             <Card>
               <h3 className="font-bold">Báo cáo & Đánh giá giữa kỳ (BM-03)</h3>
               <p className="mt-3 text-sm">
-                Kết quả: <b>{midterm?.result || "Chưa đánh giá"}</b>
+                Kết quả: <b>{midterm?.result ? evalResultText[midterm.result] || midterm.result : "Chưa đánh giá"}</b>
               </p>
               <p className="mt-2 text-sm text-slate-500">
                 {midterm?.comments || "Chưa có nhận xét của GVHD."}
@@ -735,13 +804,13 @@ function Defense({
                   </a>
                 </div>
               )}
-              <form onSubmit={handleMidtermSubmit} className="mt-3 flex items-center gap-2">
+              <form onSubmit={handleMidtermSubmit} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="file"
                   name="midtermFile"
                   accept=".pdf,.doc,.docx"
                   required
-                  className="text-xs flex-1 file:mr-2 file:rounded-md file:border-0 file:bg-sky-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:bg-sky-950 dark:file:text-sky-300"
+                  className="min-w-0 w-full text-xs flex-1 file:mr-2 file:rounded-md file:border-0 file:bg-sky-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-sky-700 dark:file:bg-sky-950 dark:file:text-sky-300"
                 />
                 <Button disabled={submittingMidterm} type="submit" className="text-xs py-1 px-2.5 shrink-0">
                   Nộp báo cáo GK
@@ -751,7 +820,7 @@ function Defense({
             <Card>
               <h3 className="font-bold">Checkpoint Demo</h3>
               <p className="mt-3 text-sm">
-                Kết quả: <b>{demo?.result || "Chưa đánh giá"}</b>
+                Kết quả: <b>{demo?.result ? evalResultText[demo.result] || demo.result : "Chưa đánh giá"}</b>
               </p>
               <p className="mt-2 text-sm text-slate-500">
                 {demo?.demoDate ? `Lịch demo: ${formatDate(demo.demoDate)}` : "Chưa có lịch Demo."}
@@ -774,13 +843,18 @@ function Defense({
               ))}
             </div>
           </Card>
-          {submission ? (
+          {submission && (
             <Card>
               <h3 className="font-bold">Hồ sơ đã nộp</h3>
               <p className="mt-2 text-sm text-slate-500">
-                Trạng thái duyệt: <b>{submission.facultyApprovalStatus}</b> · Đạo văn:{" "}
+                Trạng thái duyệt: <b>{approvalText[submission.facultyApprovalStatus] || submission.facultyApprovalStatus}</b> · Đạo văn:{" "}
                 <b>{submission.plagiarismRate}%</b>
               </p>
+              {submission.facultyNote && (
+                <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                  Ghi chú Khoa: {submission.facultyNote}
+                </p>
+              )}
               <div className="mt-3 flex gap-4 text-sm font-semibold text-sky-600">
                 <a href={submission.reportFileUrl} target="_blank" rel="noreferrer">
                   Báo cáo
@@ -790,14 +864,24 @@ function Defense({
                     Slide
                   </a>
                 )}
+                {submission.plagiarismFileUrl && (
+                  <a href={submission.plagiarismFileUrl} target="_blank" rel="noreferrer">
+                    Báo cáo đạo văn
+                  </a>
+                )}
                 <a href={submission.sourceCodeUrl} target="_blank" rel="noreferrer">
                   Mã nguồn
                 </a>
               </div>
             </Card>
-          ) : (
+          )}
+          {(!submission ||
+            submission.facultyApprovalStatus === "YEU_CAU_CHINH_SUA" ||
+            submission.plagiarismRate >= 20) && (
             <Card>
-              <h3 className="font-bold">Nộp hồ sơ bảo vệ</h3>
+              <h3 className="font-bold">
+                {submission ? "Cập nhật & Nộp lại hồ sơ bảo vệ" : "Nộp hồ sơ bảo vệ"}
+              </h3>
               <form onSubmit={submit} className="mt-4 grid gap-4 md:grid-cols-2">
                 <label className="text-sm">
                   Báo cáo toàn văn (PDF/Word)
@@ -812,8 +896,8 @@ function Defense({
                   <Input type="file" name="plagiarism" accept=".pdf" />
                 </label>
                 <label className="text-sm">
-                  Tỷ lệ đạo văn (%)
-                  <Input name="plagiarismRate" type="number" min="0" max="100" required />
+                  Tỷ lệ đạo văn (%) — phải &lt; 20%
+                  <Input name="plagiarismRate" type="number" min="0" max="19.99" step="0.1" required />
                 </label>
                 <label className="text-sm md:col-span-2">
                   Link source code
@@ -826,7 +910,7 @@ function Defense({
                 </label>
                 <div className="md:col-span-2">
                   <Button disabled={submitting}>
-                    {submitting ? "Đang tải và nộp..." : "Nộp hồ sơ bảo vệ"}
+                    {submitting ? "Đang tải và nộp..." : submission ? "Nộp lại hồ sơ bảo vệ" : "Nộp hồ sơ bảo vệ"}
                   </Button>
                 </div>
               </form>

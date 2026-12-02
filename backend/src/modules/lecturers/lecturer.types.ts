@@ -1,3 +1,5 @@
+import type { RoleName } from "@prisma/client";
+
 export type CreateLecturerInput = {
   email: string;
   password: string;
@@ -8,6 +10,7 @@ export type CreateLecturerInput = {
   title?: string;       // Chức danh
   department?: string;  // Bộ môn
   maxStudents?: number; // mặc định 15
+  roles?: RoleName[];
 };
 
 export type UpdateLecturerInput = {
