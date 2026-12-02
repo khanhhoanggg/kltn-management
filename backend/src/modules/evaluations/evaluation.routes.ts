@@ -26,7 +26,7 @@ router.post(
 router.post(
   "/:thesisId/midterm/evaluate",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   validate(evaluateMidtermSchema),
   controller.evaluateMidterm,
 );
@@ -43,7 +43,7 @@ router.get(
 router.post(
   "/:thesisId/checkpoint/schedule",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   validate(scheduleDemoSchema),
   controller.scheduleDemo,
 );
@@ -52,7 +52,7 @@ router.post(
 router.post(
   "/:thesisId/checkpoint/evaluate",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   validate(evaluateDemoSchema),
   controller.evaluateDemo,
 );

@@ -91,6 +91,13 @@ const Modal = ({
 
 export function AdminPortal() {
   const { user, logout } = useAuth();
+  const isAdmin = user?.roles?.includes("ADMIN") ?? false;
+  const isGiaoVu = user?.roles?.includes("GIAO_VU") ?? false;
+  const portalRoleLabel = isAdmin
+    ? "Cổng Quản trị Hệ thống"
+    : isGiaoVu
+      ? "Cổng Giáo vụ Khoa"
+      : "Cổng Lãnh đạo Khoa";
   const [tab, setTab] = useState<AdminTab>("overview");
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [theses, setTheses] = useState<ThesisResponse[]>([]);
@@ -550,7 +557,7 @@ export function AdminPortal() {
       <aside className="hidden h-screen sticky top-0 w-64 shrink-0 flex-col bg-[#111c2e] text-white md:flex">
         <div className="border-b border-white/10 p-5">
           <p className="font-bold text-lg text-sky-400">KLTN Management</p>
-          <p className="text-xs text-slate-400 mt-1">Cổng Quản trị & Giáo vụ</p>
+          <p className="text-xs text-slate-400 mt-1">{portalRoleLabel}</p>
         </div>
 
         <nav className="flex-1 space-y-1 p-3">

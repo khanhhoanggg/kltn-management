@@ -56,6 +56,38 @@ async function main() {
     });
   }
 
+  console.log("2b. Seeding academic affairs user (GIAO_VU)...");
+  const giaoVuPasswordHash = await bcrypt.hash("Giaovu@123", 10);
+  const giaoVuUser = await prisma.user.upsert({
+    where: { email: "giaovu@kltn.edu.vn" },
+    update: { passwordHash: giaoVuPasswordHash },
+    create: {
+      email: "giaovu@kltn.edu.vn",
+      passwordHash: giaoVuPasswordHash,
+      fullName: "Nguyễn Thị Giáo Vụ",
+      status: "ACTIVE",
+    },
+  });
+
+  const giaoVuRole = await prisma.role.findUnique({
+    where: { name: RoleName.GIAO_VU },
+  });
+  if (giaoVuRole) {
+    await prisma.userRole.upsert({
+      where: {
+        userId_roleId: {
+          userId: giaoVuUser.id,
+          roleId: giaoVuRole.id,
+        },
+      },
+      update: {},
+      create: {
+        userId: giaoVuUser.id,
+        roleId: giaoVuRole.id,
+      },
+    });
+  }
+
   console.log("3. Seeding active semester...");
   await prisma.semester.updateMany({ data: { isActive: false } });
   const activeSemester = await prisma.semester.upsert({
@@ -176,7 +208,8 @@ async function main() {
   console.log("\n========================================================");
   console.log("✓ Seed completed successfully!");
   console.log("Accounts ready for testing:");
-  console.log("- Admin:    admin@kltn.edu.vn   / Admin@123");
+  console.log("- Admin:      admin@kltn.edu.vn   / Admin@123");
+  console.log("- Giáo vụ:    giaovu@kltn.edu.vn  / Giaovu@123");
   console.log("- Giảng viên: gvhd@kltn.edu.vn    / Gvhd@123");
   console.log("- Sinh viên:  student@kltn.edu.vn / Student@123");
   console.log("========================================================\n");

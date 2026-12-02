@@ -39,8 +39,8 @@ Hệ thống phân quyền theo 8 vai trò (`RoleName`):
 
 | Vai trò | Mô tả |
 | :--- | :--- |
-| `ADMIN` | Quản trị hệ thống |
-| `GIAO_VU` | Giáo vụ Khoa |
+| `ADMIN` | Quản trị hệ thống (toàn quyền, bao gồm xóa dữ liệu gốc) |
+| `GIAO_VU` | Giáo vụ Khoa (vận hành quy trình KLTN/CĐTN, dưới quyền `ADMIN`, không xóa dữ liệu gốc và không chấm điểm chuyên môn) |
 | `LANH_DAO` | Lãnh đạo Khoa |
 | `GVHD` | Giảng viên hướng dẫn |
 | `GVPB` | Giảng viên phản biện |
@@ -208,6 +208,18 @@ Truy cập ứng dụng tại: `http://localhost:3000`
 
 ---
 
+## Tài khoản mẫu (Seed)
+
+Sau khi chạy `npx prisma db seed`, hệ thống tạo sẵn học kỳ `SEM2026_HK1`, các lĩnh vực nghiên cứu và 4 tài khoản dùng để kiểm thử:
+
+| Vai trò | Email | Mật khẩu |
+| :--- | :--- | :--- |
+| Admin (`ADMIN`) | `admin@kltn.edu.vn` | `Admin@123` |
+| Giáo vụ (`GIAO_VU`) | `giaovu@kltn.edu.vn` | `Giaovu@123` |
+| Giảng viên (`GVHD`) | `gvhd@kltn.edu.vn` | `Gvhd@123` |
+| Sinh viên (`SINH_VIEN`) | `student@kltn.edu.vn` | `Student@123` |
+
+---
 
 ## API Endpoints chính
 

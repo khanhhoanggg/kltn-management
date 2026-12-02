@@ -47,7 +47,7 @@ router.post(
 router.post(
   "/assignments/:assignmentId/scores",
   authenticate,
-  authorize("THANH_VIEN_HD", "GVHD", "ADMIN", "GIAO_VU"),
+  authorize("THANH_VIEN_HD", "GVHD", "ADMIN"),
   validate(memberScoreSchema),
   controller.scoreAssignment,
 );

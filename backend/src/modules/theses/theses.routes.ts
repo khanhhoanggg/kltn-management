@@ -66,7 +66,7 @@ router.patch(
 router.delete(
   "/:id",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   controller.remove,
 );
 

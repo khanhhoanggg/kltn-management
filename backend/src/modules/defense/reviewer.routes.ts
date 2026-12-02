@@ -14,7 +14,7 @@ const router = Router();
 router.get(
   "/my-assignments",
   authenticate,
-  authorize("GVPB", "GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVPB", "GVHD", "ADMIN"),
   controller.getMyReviewAssignments,
 );
 
@@ -38,7 +38,7 @@ router.post(
 router.patch(
   "/thesis/:thesisId/evaluate",
   authenticate,
-  authorize("GVPB", "GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVPB", "GVHD", "ADMIN"),
   validate(evaluateReviewerSchema),
   controller.evaluate,
 );

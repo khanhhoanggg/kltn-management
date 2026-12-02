@@ -30,6 +30,6 @@ router.put(
   validate(updateSemesterSchema),
   controller.update,
 );
-router.delete("/:id", authenticate, authorize("ADMIN", "GIAO_VU"), controller.remove);
+router.delete("/:id", authenticate, authorize("ADMIN"), controller.remove);
 
 export default router;

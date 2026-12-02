@@ -39,7 +39,7 @@ router.get(
 router.post(
   "/",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   validate(createLogSchema),
   controller.createLog,
 );
@@ -48,7 +48,7 @@ router.post(
 router.put(
   "/:id",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   validate(updateLogSchema),
   controller.updateLog,
 );
@@ -66,7 +66,7 @@ router.patch(
 router.delete(
   "/:id",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   controller.removeLog,
 );
 

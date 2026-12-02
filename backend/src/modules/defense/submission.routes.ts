@@ -39,7 +39,7 @@ router.post(
 router.patch(
   "/:thesisId/supervisor-evaluate",
   authenticate,
-  authorize("GVHD", "ADMIN", "GIAO_VU"),
+  authorize("GVHD", "ADMIN"),
   validate(supervisorEvaluateSchema),
   controller.evaluateBySupervisor,
 );
