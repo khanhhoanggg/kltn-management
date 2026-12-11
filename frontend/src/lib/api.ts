@@ -338,7 +338,7 @@ async function upload(file: File): Promise<ApiResult<{ fileUrl: string }>> {
     if (res.ok && json.data?.fileUrl) {
       const fileUrl = json.data.fileUrl.startsWith("http")
         ? json.data.fileUrl
-        : `http://localhost:4000${json.data.fileUrl}`;
+        : `${API_URL.replace(/\/api$/, "")}${json.data.fileUrl}`;
       return { success: true, data: { fileUrl } };
     }
     return res.ok
