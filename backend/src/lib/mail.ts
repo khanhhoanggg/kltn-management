@@ -22,6 +22,79 @@ type MailOptions = {
 };
 
 export async function sendEmail({ to, subject, html }: MailOptions) {
+  const senderEmail =
+    env.SMTP_USER ||
+    env.SMTP_FROM.match(/<([^>]+)>/)?.[1] ||
+    "no-reply@kltn.fit.edu.vn";
+  const senderName =
+    env.SMTP_FROM.replace(/<[^>]+>/, "").trim() || "Khoa CNTT - KLTN";
+
+  if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY) {
+    try {
+      const auth = Buffer.from(
+        `${env.MAILJET_API_KEY}:${env.MAILJET_SECRET_KEY}`,
+      ).toString("base64");
+
+      const res = await fetch("https://api.mailjet.com/v3.1/send", {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${auth}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          Messages: [
+            {
+              From: { Email: senderEmail, Name: senderName },
+              To: [{ Email: to }],
+              Subject: subject,
+              HTMLPart: html,
+            },
+          ],
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error("Lỗi khi gửi email qua Mailjet:", res.status, errText);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Lỗi khi gửi email qua Mailjet:", error);
+      return false;
+    }
+  }
+
+  if (env.BREVO_API_KEY) {
+    try {
+
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": env.BREVO_API_KEY,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+        }),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error("Lỗi khi gửi email qua Brevo:", res.status, errText);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Lỗi khi gửi email qua Brevo:", error);
+      return false;
+    }
+  }
+
   if (!transporter) {
     console.log("==================== [DEV EMAIL SIMULATION] ====================");
     console.log(`To: ${to}`);

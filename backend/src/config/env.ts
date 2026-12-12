@@ -17,5 +17,8 @@ export const env = {
   SMTP_FROM:
     process.env.SMTP_FROM ||
     "Khoa CNTT - Quản lý KLTN <no-reply@kltn.fit.edu.vn>",
+  BREVO_API_KEY: process.env.BREVO_API_KEY || "",
+  MAILJET_API_KEY: process.env.MAILJET_API_KEY || "",
+  MAILJET_SECRET_KEY: process.env.MAILJET_SECRET_KEY || "",
   FRONTEND_URL: process.env.FRONTEND_URL || "http://localhost:3000",
 };
