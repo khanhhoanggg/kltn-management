@@ -70,7 +70,7 @@ export async function createThesis(studentId: number, input: CreateThesisInput) 
       },
     },
   });
-  if (existing) {
+  if (existing && existing.status !== "CHUA_DANG_KY") {
     throw new Error("Sinh viên đã có hồ sơ trong học kỳ này");
   }
 
@@ -78,6 +78,7 @@ export async function createThesis(studentId: number, input: CreateThesisInput) 
   if (input.title?.trim()) {
     const duplicateTitle = await prisma.thesis.findFirst({
       where: {
+        ...(existing ? { id: { not: existing.id } } : {}),
         title: {
           equals: input.title.trim(),
           mode: "insensitive",
@@ -119,6 +120,22 @@ export async function createThesis(studentId: number, input: CreateThesisInput) 
   // Có title + outline → chuyển sang chờ GVHD; chưa đủ thì giữ CHUA_DANG_KY
   const hasRegistration =
     !!input.title?.trim() && !!input.outlineUrl?.trim();
+
+  if (existing) {
+    return prisma.thesis.update({
+      where: { id: existing.id },
+      data: {
+        type: input.type,
+        title: input.title?.trim() || null,
+        description: input.description?.trim() || null,
+        fieldId: input.fieldId ?? null,
+        supervisorId: input.supervisorId ?? existing.supervisorId ?? null,
+        outlineUrl: input.outlineUrl?.trim() || null,
+        status: hasRegistration ? "CHO_GVHD_XAC_NHAN" : "CHUA_DANG_KY",
+      },
+      include: thesisInclude,
+    });
+  }
 
   return prisma.thesis.create({
     data: {

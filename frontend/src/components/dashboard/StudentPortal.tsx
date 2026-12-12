@@ -354,7 +354,6 @@ function Internship({
   const [regTitle, setRegTitle] = useState("");
   const [regDescription, setRegDescription] = useState("");
   const [regFieldId, setRegFieldId] = useState("");
-  const [regSupervisorId, setRegSupervisorId] = useState("");
 
   useEffect(() => {
     api.fields.active().then((x) => setFields(x.data || []));
@@ -371,7 +370,6 @@ function Internship({
       title: data.get("title"),
       description: data.get("description"),
       fieldId: Number(data.get("fieldId")) || undefined,
-      supervisorId: Number(data.get("supervisorId")) || undefined,
       outlineUrl: data.get("outlineUrl"),
     });
     notify(res, "Đã gửi đăng ký đề tài (BM-01)");
@@ -482,7 +480,6 @@ function Internship({
                     setRegTitle(s.title || "");
                     setRegDescription(s.description || "");
                     setRegFieldId(s.field?.id ? String(s.field.id) : "");
-                    setRegSupervisorId(s.lecturerId ? String(s.lecturerId) : "");
                     setShowRegister(true);
                   }}
                   className="mt-3 text-sm font-semibold text-sky-600 hover:underline"
@@ -528,22 +525,6 @@ function Internship({
                 {fields.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Giảng viên hướng dẫn (nếu đã chọn)
-              <select
-                name="supervisorId"
-                value={regSupervisorId}
-                onChange={(e) => setRegSupervisorId(e.target.value)}
-                className="mt-1 w-full rounded-lg border p-2 dark:bg-slate-900"
-              >
-                <option value="">Chọn giảng viên hướng dẫn</option>
-                {lecturers.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.user.fullName} ({l.degree || "GV"})
                   </option>
                 ))}
               </select>

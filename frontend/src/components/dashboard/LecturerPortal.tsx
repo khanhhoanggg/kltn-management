@@ -11,6 +11,7 @@ import {
   ActiveSemester,
   CouncilItem,
   Log,
+  MidtermEvaluation,
   ReviewerAssignmentItem,
   Suggestion,
   ThesisResponse,
@@ -98,6 +99,7 @@ export function LecturerPortal() {
   const [theses, setTheses] = useState<ThesisResponse[]>([]);
   const [selectedThesisId, setSelectedThesisId] = useState<number | null>(null);
   const [logs, setLogs] = useState<Log[]>([]);
+  const [midterm, setMidterm] = useState<MidtermEvaluation | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [fields, setFields] = useState<ActiveField[]>([]);
   const [semester, setSemester] = useState<ActiveSemester | null>(null);
@@ -152,6 +154,11 @@ export function LecturerPortal() {
     if (res.data) setLogs(res.data);
   };
 
+  const loadMidterm = async (id: number) => {
+    const res = await api.evaluations.midterm(id);
+    setMidterm(res.data || null);
+  };
+
   useEffect(() => {
     loadData();
   }, []);
@@ -159,6 +166,9 @@ export function LecturerPortal() {
   useEffect(() => {
     if (selectedThesis?.id) {
       loadLogs(selectedThesis.id);
+      loadMidterm(selectedThesis.id);
+    } else {
+      setMidterm(null);
     }
   }, [selectedThesis?.id]);
 
@@ -684,6 +694,34 @@ export function LecturerPortal() {
                     <p className="mt-1 text-xs text-slate-500">
                       Đề tài: {selectedThesis.title} ({selectedThesis.student?.user?.fullName})
                     </p>
+                    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Bài nộp báo cáo giữa kỳ của sinh viên:
+                      </p>
+                      {midterm?.reportFileUrl ? (
+                        <div className="mt-2 flex flex-wrap gap-3 font-semibold text-sky-600 dark:text-sky-400">
+                          <a
+                            href={midterm.reportFileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="hover:underline"
+                          >
+                            📄 Xem báo cáo giữa kỳ
+                          </a>
+                          <a
+                            href={midterm.reportFileUrl}
+                            download
+                            className="hover:underline"
+                          >
+                            ⬇️ Tải về
+                          </a>
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-xs text-slate-500">
+                          Sinh viên chưa nộp báo cáo giữa kỳ.
+                        </p>
+                      )}
+                    </div>
                     <form onSubmit={handleEvaluateMidterm} className="mt-4 space-y-4">
                       <label className="block text-sm">
                         Kết quả đánh giá
