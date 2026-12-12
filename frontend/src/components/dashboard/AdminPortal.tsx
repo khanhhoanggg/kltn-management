@@ -535,8 +535,12 @@ export function AdminPortal() {
       icon: "🔄",
       count: changeRequests.filter((c) => c.status === "CHO_DUYET").length,
     },
-    { id: "users", label: "Sinh viên & Giảng viên", icon: "👥" },
-    { id: "config", label: "Học kỳ & Chuyên ngành", icon: "⚙️" },
+    ...(isAdmin
+      ? [
+          { id: "users" as AdminTab, label: "Sinh viên & Giảng viên", icon: "👥" },
+          { id: "config" as AdminTab, label: "Học kỳ & Chuyên ngành", icon: "⚙️" },
+        ]
+      : []),
   ];
 
   return (

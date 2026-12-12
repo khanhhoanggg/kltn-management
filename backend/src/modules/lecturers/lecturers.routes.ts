@@ -29,7 +29,7 @@ router.get(
 router.post(
   "/",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   validate(createLecturerSchema),
   controller.create,
 );
@@ -37,7 +37,7 @@ router.post(
 router.put(
   "/:id",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   validate(updateLecturerSchema),
   controller.update,
 );

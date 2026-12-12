@@ -30,7 +30,7 @@ router.get(
 router.post(
   "/import-excel",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   uploadMiddleware.single("file"),
   controller.importExcel,
 );
@@ -39,7 +39,7 @@ router.post(
 router.post(
   "/",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   validate(createStudentSchema),
   controller.create,
 );
@@ -47,7 +47,7 @@ router.post(
 router.put(
   "/:id",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   validate(updateStudentSchema),
   controller.update,
 );

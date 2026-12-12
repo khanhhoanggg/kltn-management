@@ -16,14 +16,14 @@ router.get("/:id", authenticate, controller.getById);
 router.post(
   "/",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   validate(createFieldSchema),
   controller.create,
 );
 router.put(
   "/:id",
   authenticate,
-  authorize("ADMIN", "GIAO_VU"),
+  authorize("ADMIN"),
   validate(updateFieldSchema),
   controller.update,
 );
