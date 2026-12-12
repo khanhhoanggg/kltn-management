@@ -58,6 +58,7 @@ export async function sendEmail({ to, subject, html }: MailOptions) {
         console.error("Lỗi khi gửi email qua Mailjet:", res.status, errText);
         return false;
       }
+      console.log(`[Mailjet] Đã gửi email tới ${to}`);
       return true;
     } catch (error) {
       console.error("Lỗi khi gửi email qua Mailjet:", error);

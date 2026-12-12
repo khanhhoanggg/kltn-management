@@ -1150,6 +1150,7 @@ export function AdminPortal() {
                         <th className="px-4 py-2.5">Email</th>
                         <th className="px-4 py-2.5">Lớp / Khóa</th>
                         <th className="px-4 py-2.5">Chuyên ngành</th>
+                        <th className="px-4 py-2.5 text-right">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1162,6 +1163,27 @@ export function AdminPortal() {
                             {s.cohort ? `${s.className || "—"} (${s.cohort})` : s.className || "—"}
                           </td>
                           <td className="px-4 py-2.5">{s.major || "—"}</td>
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                if (!confirm(`Xóa tài khoản sinh viên ${s.user.fullName} (${s.studentCode})?`)) return;
+                                setBusy(true);
+                                const res = await api.students.delete(s.id);
+                                setBusy(false);
+                                if (!res.success) {
+                                  notify(res.message || "Không thể xóa tài khoản", "error");
+                                } else {
+                                  notify("Đã xóa tài khoản sinh viên");
+                                  loadData();
+                                }
+                              }}
+                              className="rounded px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-50"
+                            >
+                              Xóa
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1191,6 +1213,7 @@ export function AdminPortal() {
                         <th className="px-4 py-2.5">Học hàm / Học vị</th>
                         <th className="px-4 py-2.5">Bộ môn</th>
                         <th className="px-4 py-2.5">SV tối đa</th>
+                        <th className="px-4 py-2.5 text-right">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1202,6 +1225,27 @@ export function AdminPortal() {
                           <td className="px-4 py-2.5">{l.degree || "—"}</td>
                           <td className="px-4 py-2.5">{l.department || "—"}</td>
                           <td className="px-4 py-2.5 font-bold">{l.maxStudents} SV</td>
+                          <td className="px-4 py-2.5 text-right">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                if (!confirm(`Xóa tài khoản giảng viên ${l.user.fullName}?`)) return;
+                                setBusy(true);
+                                const res = await api.lecturers.delete(l.id);
+                                setBusy(false);
+                                if (!res.success) {
+                                  notify(res.message || "Không thể xóa tài khoản", "error");
+                                } else {
+                                  notify("Đã xóa tài khoản giảng viên");
+                                  loadData();
+                                }
+                              }}
+                              className="rounded px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 disabled:opacity-50"
+                            >
+                              Xóa
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
