@@ -362,6 +362,8 @@ export const api = {
     getMe: () => request<UserResponse>("/auth/me"),
     forgotPassword: (email: string) =>
       request("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
+    resetPassword: (body: { token: string; newPassword: string }) =>
+      request("/auth/reset-password", { method: "POST", body: JSON.stringify(body) }),
     changePassword: (body: { currentPassword: string; newPassword: string }) =>
       request("/auth/change-password", { method: "POST", body: JSON.stringify(body) }),
   },
