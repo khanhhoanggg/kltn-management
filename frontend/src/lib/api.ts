@@ -542,6 +542,7 @@ export const api = {
         supervisorScore: number;
         supervisorDecision: "CHO_BAO_VE" | "KHONG_CHO_BAO_VE";
         supervisorComments?: string;
+        plagiarismRate?: number;
       },
     ) =>
       request(`/defense/submissions/${thesisId}/supervisor-evaluate`, {

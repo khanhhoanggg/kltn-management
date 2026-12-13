@@ -277,6 +277,7 @@ export function LecturerPortal() {
       supervisorScore: Number(data.get("supervisorScore")),
       supervisorDecision: data.get("supervisorDecision") as "CHO_BAO_VE" | "KHONG_CHO_BAO_VE",
       supervisorComments: String(data.get("supervisorComments") || ""),
+      plagiarismRate: data.get("plagiarismRate") !== null ? Number(data.get("plagiarismRate")) : undefined,
     });
     notify(res, "Đã lưu phiếu nhận xét & điểm GVHD (BM-05)");
     if (res.success) loadData();
@@ -928,6 +929,17 @@ export function LecturerPortal() {
                           max="10"
                           required
                           defaultValue={selectedThesis.defenseSubmission?.supervisorScore || "8.5"}
+                        />
+                      </label>
+                      <label className="block text-sm">
+                        Tỷ lệ đạo văn (%)
+                        <Input
+                          name="plagiarismRate"
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          max="100"
+                          defaultValue={selectedThesis.defenseSubmission?.plagiarismRate ?? 0}
                         />
                       </label>
                       <label className="block text-sm">

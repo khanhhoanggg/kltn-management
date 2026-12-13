@@ -402,9 +402,11 @@ function Internship({
           <p className="mt-1 text-sm text-slate-500">Hồ sơ đề tài, đăng ký và yêu cầu thay đổi.</p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => setShowRegister(!showRegister)}>
-            {thesis ? "Đăng ký đề tài khác" : "Đăng ký BM-01"}
-          </Button>
+          {(!thesis || thesis.status === "CHUA_DANG_KY") && (
+            <Button onClick={() => setShowRegister(!showRegister)}>
+              Đăng ký BM-01
+            </Button>
+          )}
           {thesis && (
             <Button
               className="bg-slate-700 hover:bg-slate-800"
@@ -720,15 +722,7 @@ function Defense({
     if (!thesis) return;
     setSubmitting(true);
     const d = new FormData(e.currentTarget);
-    const plagiarismRate = Number(d.get("plagiarismRate"));
-    if (Number.isNaN(plagiarismRate) || plagiarismRate < 0 || plagiarismRate >= 20) {
-      notify({
-        success: false,
-        message: "Tỷ lệ đạo văn phải nhỏ hơn 20% theo quy định trước khi nộp hồ sơ",
-      });
-      setSubmitting(false);
-      return;
-    }
+    const plagiarismRate = 0;
 
     const report = await uploadFile(d.get("report") as File);
     const slide = await uploadFile(d.get("slide") as File);
@@ -871,14 +865,6 @@ function Defense({
                 <label className="text-sm">
                   Slide bảo vệ
                   <Input type="file" name="slide" accept=".pdf,.ppt,.pptx" />
-                </label>
-                <label className="text-sm">
-                  Báo cáo đạo văn
-                  <Input type="file" name="plagiarism" accept=".pdf" />
-                </label>
-                <label className="text-sm">
-                  Tỷ lệ đạo văn (%) — phải &lt; 20%
-                  <Input name="plagiarismRate" type="number" min="0" max="19.99" step="0.1" required />
                 </label>
                 <label className="text-sm md:col-span-2">
                   Link source code

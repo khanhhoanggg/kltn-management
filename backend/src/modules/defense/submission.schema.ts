@@ -7,7 +7,9 @@ export const submitDefenseSchema = z.object({
   plagiarismRate: z.coerce
     .number({ message: "Tỷ lệ đạo văn phải là số" })
     .min(0, "Tỷ lệ đạo văn tối thiểu 0%")
-    .max(100, "Tỷ lệ đạo văn tối đa 100%"),
+    .max(100, "Tỷ lệ đạo văn tối đa 100%")
+    .optional()
+    .default(0),
   plagiarismFileUrl: z.string().trim().optional(),
 });
 
@@ -20,6 +22,11 @@ export const supervisorEvaluateSchema = z.object({
     message: "Quyết định phải là CHO_BAO_VE hoặc KHONG_CHO_BAO_VE",
   }),
   supervisorComments: z.string().trim().optional(),
+  plagiarismRate: z.coerce
+    .number({ message: "Tỷ lệ đạo văn phải là số" })
+    .min(0, "Tỷ lệ đạo văn tối thiểu 0%")
+    .max(100, "Tỷ lệ đạo văn tối đa 100%")
+    .optional(),
 });
 
 export const facultyReviewSchema = z.object({
