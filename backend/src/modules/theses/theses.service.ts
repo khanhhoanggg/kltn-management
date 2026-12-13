@@ -348,8 +348,8 @@ export async function assignByFaculty(id: number, input: AssignByFacultyInput) {
     throw new Error("Không tìm thấy hồ sơ");
   }
 
-  if (thesis.status !== "CHO_KHOA_GIAO") {
-    throw new Error("Hồ sơ không ở trạng thái chờ Khoa giao đề tài");
+  if (!["CHO_GVHD_XAC_NHAN", "CHO_KHOA_GIAO"].includes(thesis.status)) {
+    throw new Error("Hồ sơ không ở trạng thái chờ GVHD xác nhận hoặc chờ Khoa giao đề tài");
   }
 
   if (!thesis.isEligible) {

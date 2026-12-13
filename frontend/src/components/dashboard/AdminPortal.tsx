@@ -825,7 +825,7 @@ export function AdminPortal() {
                               ) : null}
 
                               {/* 2. Khoa ra quyết định phân công GVHD */}
-                              {t.status === "CHO_KHOA_GIAO" && (
+                              {(t.status === "CHO_KHOA_GIAO" || (t.status === "CHO_GVHD_XAC_NHAN" && t.isEligible)) && (
                                 <button
                                   onClick={() => {
                                     setSelectedThesis(t);
