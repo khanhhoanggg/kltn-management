@@ -159,7 +159,7 @@ export async function getFormData(thesisId: number, formCode: string) {
         <p>Nhận xét của GVHD: ${thesis.midtermEvaluation?.comments || "Chưa có"}</p>
         <p><strong>II. KIỂM TRA CHECK-POINT DEMO:</strong></p>
         <p>Kết quả Demo: <strong>${thesis.checkpointDemo?.result || "Chưa kiểm tra"}</strong></p>
-        <p>Kết luận bảo vệ: <strong>${thesis.checkpointDemo?.canDefend ? "ĐƯỢC PHÉP BẢO VỆ" : "KHÔNG CHO PHÉP BẢO VỆ"}</strong></p>
+        <p>Kết luận bảo vệ: <strong>${thesis.checkpointDemo ? (thesis.checkpointDemo.canDefend ? "ĐƯỢC PHÉP BẢO VỆ" : "KHÔNG CHO PHÉP BẢO VỆ") : "Chưa đánh giá"}</strong></p>
         <p>Ý kiến đánh giá Demo: ${thesis.checkpointDemo?.comments || "Chưa có"}</p>
         <table style="width: 100%; margin-top: 40px;">
           <tr>
@@ -189,7 +189,7 @@ export async function getFormData(thesisId: number, formCode: string) {
         <p><strong>2. Kết quả quá trình thực hiện:</strong></p>
         <ul>
           <li>Đánh giá giữa kỳ (Tuần 7): <strong>${thesis.midtermEvaluation?.result || "Chưa đánh giá"}</strong></li>
-          <li>Kiểm tra Demo Check-point (Tuần 11): <strong>${thesis.checkpointDemo?.result || "Chưa kiểm tra"}</strong> (${thesis.checkpointDemo?.canDefend ? "Đủ điều kiện" : "Không đủ điều kiện"})</li>
+          <li>Kiểm tra Demo Check-point (Tuần 11): <strong>${thesis.checkpointDemo?.result || "Chưa kiểm tra"}</strong> (${thesis.checkpointDemo ? (thesis.checkpointDemo.canDefend ? "Đủ điều kiện" : "Không đủ điều kiện") : "Chưa đánh giá"})</li>
         </ul>
         <hr style="border: none; border-top: 1px solid #ccc; margin: 16px 0;" />
         <p><strong>3. Hồ sơ bảo vệ đã nộp:</strong></p>
@@ -236,7 +236,7 @@ export async function getFormData(thesisId: number, formCode: string) {
         <p><strong>1. Nhận xét về tinh thần, thái độ và kết quả thực hiện:</strong></p>
         <p>${thesis.defenseSubmission?.supervisorComments || "Chưa có nhận xét"}</p>
         <p><strong>2. Điểm đánh giá của GVHD:</strong> <strong style="font-size: 16pt; color: #b91c1c;">${thesis.defenseSubmission?.supervisorScore ?? "..."}</strong> / 10</p>
-        <p><strong>3. Quyết định:</strong> <strong>${thesis.defenseSubmission?.supervisorDecision === "CHO_BAO_VE" ? "ĐỒNG Ý CHO BẢO VỆ" : "KHÔNG ĐỒNG Ý CHO BẢO VỆ"}</strong></p>
+        <p><strong>3. Quyết định:</strong> <strong>${thesis.defenseSubmission?.supervisorDecision === "CHO_BAO_VE" ? "ĐỒNG Ý CHO BẢO VỆ" : thesis.defenseSubmission?.supervisorDecision === "KHONG_CHO_BAO_VE" ? "KHÔNG ĐỒNG Ý CHO BẢO VỆ" : "Chưa đánh giá"}</strong></p>
         <table style="width: 100%; margin-top: 40px;">
           <tr>
             <td style="width: 50%; text-align: center;"></td>
@@ -263,7 +263,7 @@ export async function getFormData(thesisId: number, formCode: string) {
         <p><strong>2. Nhận xét chi tiết về đề tài:</strong></p>
         <p>${thesis.reviewerAssignment?.detailedReview || "Chưa có nhận xét chi tiết"}</p>
         <p><strong>3. Điểm phản biện:</strong> <strong style="font-size: 16pt; color: #b91c1c;">${thesis.reviewerAssignment?.reviewerScore ?? "..."}</strong> / 10</p>
-        <p><strong>4. Quyết định:</strong> <strong>${thesis.reviewerAssignment?.decision === "CHO_BAO_VE" ? "ĐỦ ĐIỀU KIỆN BẢO VỆ TRƯỚC HỘI ĐỒNG" : "KHÔNG CHO PHÉP BẢO VỆ"}</strong></p>
+        <p><strong>4. Quyết định:</strong> <strong>${thesis.reviewerAssignment?.decision === "CHO_BAO_VE" ? "ĐỦ ĐIỀU KIỆN BẢO VỆ TRƯỚC HỘI ĐỒNG" : thesis.reviewerAssignment?.decision === "KHONG_CHO_BAO_VE" ? "KHÔNG CHO PHÉP BẢO VỆ" : "Chưa đánh giá"}</strong></p>
         <table style="width: 100%; margin-top: 40px;">
           <tr>
             <td style="width: 50%; text-align: center;"></td>
@@ -279,6 +279,8 @@ export async function getFormData(thesisId: number, formCode: string) {
 
     case "BM07":
       title = "BM-07: BIÊN BẢN VÀ PHIẾU CHẤM ĐIỂM HỘI ĐỒNG BẢO VỆ";
+      const thuKy = thesis.councilAssignment?.council.members.find((m) => m.role === "THU_KY")?.lecturer.user.fullName;
+      const chuTich = thesis.councilAssignment?.council.members.find((m) => m.role === "CHU_TICH")?.lecturer.user.fullName;
       const scoresList =
         thesis.councilAssignment?.scores.map(
           (s) =>
@@ -306,11 +308,11 @@ export async function getFormData(thesisId: number, formCode: string) {
           <tr>
             <td style="width: 50%; text-align: center;">
               <strong>Thư ký Hội đồng</strong><br /><br /><br /><br />
-              .............................................
+              <strong>${thuKy || "............................................."}</strong>
             </td>
             <td style="width: 50%; text-align: center;">
               <strong>Chủ tịch Hội đồng</strong><br /><br /><br /><br />
-              .............................................
+              <strong>${chuTich || "............................................."}</strong>
             </td>
           </tr>
         </table>

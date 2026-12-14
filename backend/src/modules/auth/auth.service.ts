@@ -10,6 +10,10 @@ import { sendPasswordResetEmail } from "../../lib/mail.js";
 import type { LoginInput, AuthUser } from "./auth.types.js";
 
 export async function login(input: LoginInput) {
+  if (!input?.email?.trim() || !input?.password) {
+    throw new Error("Vui lòng nhập đầy đủ email và mật khẩu");
+  }
+
   const user = await prisma.user.findUnique({
     where: { email: input.email.trim().toLowerCase() },
     include: {
@@ -95,6 +99,10 @@ export async function refreshAccessToken(refreshToken: string) {
     throw new Error("Refresh token không hợp lệ hoặc đã hết hạn");
   }
 
+  if (storedToken.user.status !== "ACTIVE") {
+    throw new Error("Tài khoản đã bị khóa hoặc không hoạt động");
+  }
+
   // 2. Verify JWT signature
   let payload;
   try {
@@ -130,6 +138,10 @@ export async function logout(refreshToken?: string) {
 }
 
 export async function forgotPassword(email: string) {
+  if (!email || typeof email !== "string" || !email.trim()) {
+    throw new Error("Vui lòng nhập email hợp lệ");
+  }
+
   const user = await prisma.user.findUnique({
     where: { email: email.trim().toLowerCase() },
   });

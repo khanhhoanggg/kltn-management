@@ -271,6 +271,8 @@ export async function deleteLecturer(id: number) {
         select: {
           supervisedTheses: true,
           topicSuggestions: true,
+          reviewerAssignments: true,
+          councilMemberships: true,
         },
       },
     },
@@ -282,10 +284,12 @@ export async function deleteLecturer(id: number) {
 
   if (
     lecturer._count.supervisedTheses > 0 ||
-    lecturer._count.topicSuggestions > 0
+    lecturer._count.topicSuggestions > 0 ||
+    lecturer._count.reviewerAssignments > 0 ||
+    lecturer._count.councilMemberships > 0
   ) {
     throw new Error(
-      "Không thể xóa giảng viên đang hướng dẫn SV hoặc có đề xuất đề tài. Hãy khóa tài khoản thay vì xóa.",
+      "Không thể xóa giảng viên đang hướng dẫn, phản biện, tham gia hội đồng hoặc có đề xuất đề tài. Hãy khóa tài khoản thay vì xóa.",
     );
   }
 

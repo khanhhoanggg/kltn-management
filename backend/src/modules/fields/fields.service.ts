@@ -37,8 +37,9 @@ export async function getFieldById(id: number) {
 }
 
 export async function createField(input: CreateFieldInput) {
+  const name = input.name.trim();
   const existing = await prisma.researchField.findUnique({
-    where: { name: input.name },
+    where: { name },
   });
 
   if (existing) {
@@ -47,7 +48,7 @@ export async function createField(input: CreateFieldInput) {
 
   return prisma.researchField.create({
     data: {
-      name: input.name.trim(),
+      name,
       description: input.description?.trim() || null,
       isActive: input.isActive ?? true,
     },

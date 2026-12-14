@@ -62,6 +62,11 @@ export async function assignReviewer(
     update: {
       reviewerId: input.reviewerId,
       assignedAt: new Date(),
+      preliminaryNotes: null,
+      detailedReview: null,
+      decision: null,
+      reviewerScore: null,
+      reviewedAt: null,
     },
     create: {
       thesisId,

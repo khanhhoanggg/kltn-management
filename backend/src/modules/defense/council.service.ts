@@ -298,8 +298,14 @@ export async function finalizeDefenseMinute(
     throw new Error("Hội đồng chưa hoàn tất chấm điểm cho đề tài này");
   }
 
-  const gvhdScore = assignment.thesis.defenseSubmission?.supervisorScore ?? 0;
-  const gvpbScore = assignment.thesis.reviewerAssignment?.reviewerScore ?? 0;
+  const gvhdScore = assignment.thesis.defenseSubmission?.supervisorScore;
+  const gvpbScore = assignment.thesis.reviewerAssignment?.reviewerScore;
+  if (gvhdScore === null || gvhdScore === undefined) {
+    throw new Error("Giảng viên hướng dẫn chưa chấm điểm cho đề tài này");
+  }
+  if (gvpbScore === null || gvpbScore === undefined) {
+    throw new Error("Giảng viên phản biện chưa chấm điểm cho đề tài này");
+  }
   const hdScore = assignment.councilScore;
 
   // Tính điểm tổng kết
@@ -341,7 +347,7 @@ export async function closeThesisRecord(assignmentId: number) {
 
   if (assignment.finalScore === null || assignment.finalScore === undefined) {
     throw new Error(
-      "Chưa lập biên bản & tính điểm tổng kết (BM-08), không thể đóng hồ sơ",
+      "Chưa lập biên bản & tính điểm tổng kết (BM-07), không thể đóng hồ sơ",
     );
   }
 
