@@ -293,6 +293,23 @@ export function AdminPortal() {
     }
   };
 
+  // Từ chối đề tài của sinh viên (chưa duyệt -> trả về SV chọn lại)
+  const handleRejectTopic = async (thesisId: number) => {
+    const reason = prompt("Nhập lý do từ chối đề tài (sẽ gửi thông báo cho sinh viên):");
+    if (reason === null) return;
+    if (!reason.trim()) {
+      notify("Vui lòng nhập lý do từ chối đề tài", "error");
+      return;
+    }
+    const res = await api.theses.rejectTopic(thesisId, { reason: reason.trim() });
+    if (res.success) {
+      notify("Đã từ chối đề tài và gửi thông báo cho sinh viên.");
+      loadData();
+    } else {
+      notify(res.message || "Lỗi từ chối đề tài", "error");
+    }
+  };
+
   // Phân công GVHD chính thức (UC-08)
   const handleAssignFaculty = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -813,15 +830,24 @@ export function AdminPortal() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              {/* 1. Duyệt đủ điều kiện nếu chưa duyệt */}
-                              {!t.isEligible ? (
-                                <button
-                                  onClick={() => handleSetEligibility(t.id, true)}
-                                  className="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
-                                  title="Xét đủ điều kiện làm KLTN (UC-05)"
-                                >
-                                  Duyệt ĐK
-                                </button>
+                              {/* 1. Duyệt đủ điều kiện hoặc từ chối đề tài nếu chưa duyệt */}
+                              {!t.isEligible && t.status !== "CHUA_DANG_KY" ? (
+                                <>
+                                  <button
+                                    onClick={() => handleSetEligibility(t.id, true)}
+                                    className="rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                    title="Xét đủ điều kiện làm KLTN (UC-05)"
+                                  >
+                                    Duyệt ĐK
+                                  </button>
+                                  <button
+                                    onClick={() => handleRejectTopic(t.id)}
+                                    className="rounded bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300"
+                                    title="Từ chối đề tài & yêu cầu sinh viên chọn lại"
+                                  >
+                                    Từ chối
+                                  </button>
+                                </>
                               ) : null}
 
                               {/* 2. Khoa ra quyết định phân công GVHD */}

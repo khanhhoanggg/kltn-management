@@ -427,6 +427,11 @@ export const api = {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
+    rejectTopic: (id: number, body: { reason: string }) =>
+      request<ThesisResponse>(`/theses/${id}/reject-topic`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
     assignFaculty: (
       id: number,
       body: { supervisorId: number; decisionCode: string; decisionDate?: string },

@@ -420,6 +420,16 @@ function Internship({
 
       <TimelineStepper status={thesis?.status || "CHUA_DANG_KY"} />
 
+      {thesis?.status === "CHUA_DANG_KY" && thesis?.eligibilityNote && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">
+          <p className="font-semibold">Đề tài trước đó đã bị giáo vụ từ chối</p>
+          <p className="mt-1">Lý do: {thesis.eligibilityNote}</p>
+          <p className="mt-1 text-xs opacity-90">
+            Vui lòng nhấn &quot;Đăng ký BM-01&quot; để chọn hoặc đăng ký lại đề tài sớm trước thời gian đóng đăng ký.
+          </p>
+        </div>
+      )}
+
       {thesis ? (
         <Card>
           <div className="flex flex-wrap items-start justify-between gap-3">

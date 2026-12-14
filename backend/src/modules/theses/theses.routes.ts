@@ -6,6 +6,7 @@ import {
   createThesisSchema,
   updateThesisSchema,
   setEligibilitySchema,
+  rejectTopicSchema,
   confirmSupervisorSchema,
   assignFacultySchema,
 } from "./theses.schema.js";
@@ -42,6 +43,15 @@ router.patch(
   authorize("ADMIN", "GIAO_VU"),
   validate(setEligibilitySchema),
   controller.setEligibility,
+);
+
+// Giáo vụ từ chối đề tài
+router.patch(
+  "/:id/reject-topic",
+  authenticate,
+  authorize("ADMIN", "GIAO_VU"),
+  validate(rejectTopicSchema),
+  controller.rejectTopic,
 );
 
 // GVHD xác nhận đề tài + đề cương

@@ -237,6 +237,43 @@ export async function setEligibility(id: number, input: SetEligibilityInput) {
   });
 }
 
+/** Giáo vụ từ chối đề tài của sinh viên (chưa duyệt -> chưa phân GVHD, cho phép SV chọn lại) */
+export async function rejectTopic(id: number, reason: string) {
+  const thesis = await prisma.thesis.findUnique({
+    where: { id },
+    include: { student: true, batch: true },
+  });
+  if (!thesis) {
+    throw new Error("Không tìm thấy hồ sơ");
+  }
+
+  const trimmedReason = reason.trim();
+  const updated = await prisma.thesis.update({
+    where: { id },
+    data: {
+      status: "CHUA_DANG_KY",
+      isEligible: false,
+      eligibilityNote: trimmedReason,
+      supervisorId: null,
+    },
+    include: thesisInclude,
+  });
+
+  if (thesis.student?.userId) {
+    await prisma.notification.create({
+      data: {
+        userId: thesis.student.userId,
+        type: "THESIS_STATUS",
+        title: "Đề tài bị từ chối",
+        content: `Đề tài "${thesis.title}" không đạt yêu cầu. Lý do: ${trimmedReason}. Vui lòng chọn hoặc đăng ký lại đề tài sớm trước thời gian đóng đăng ký để giáo vụ xét duyệt.`,
+        link: "/",
+      },
+    });
+  }
+
+  return updated;
+}
+
 /** GVHD xác nhận / trả lại đề tài + đề cương (UC-13) */
 export async function confirmBySupervisor(
   id: number,

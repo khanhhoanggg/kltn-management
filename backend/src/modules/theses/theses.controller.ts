@@ -201,6 +201,21 @@ export async function setEligibility(req: AuthRequest, res: Response) {
   }
 }
 
+/** Giáo vụ từ chối đề tài */
+export async function rejectTopic(req: AuthRequest, res: Response) {
+  try {
+    const id = Number(req.params.id);
+    const { reason } = req.body;
+
+    const data = await thesisService.rejectTopic(id, reason);
+    return res.json({ success: true, data });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Lỗi từ chối đề tài";
+    return res.status(400).json({ success: false, message });
+  }
+}
+
 /** GVHD xác nhận */
 export async function confirmBySupervisor(req: AuthRequest, res: Response) {
   try {

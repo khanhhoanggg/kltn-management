@@ -17,10 +17,10 @@ interface Step {
 const steps: Step[] = [
   {
     id: 1,
-    label: "Đăng ký đề tài",
+    label: "Đăng ký & Giao đề tài",
     time: "Tuần 1-2",
-    description: "Nộp BM-01 & BM-02",
-    matchedStatuses: ["CHUA_DANG_KY"],
+    description: "Nộp BM-01, duyệt & giao đề tài",
+    matchedStatuses: ["CHUA_DANG_KY", "CHO_KHOA_GIAO"],
   },
   {
     id: 2,
@@ -31,41 +31,34 @@ const steps: Step[] = [
   },
   {
     id: 3,
-    label: "Khoa giao đề tài",
-    time: "Cuối T2",
-    description: "Ra QĐ & Khóa đề tài (BR-03)",
-    matchedStatuses: ["CHO_KHOA_GIAO"],
-  },
-  {
-    id: 4,
     label: "Thực hiện & Giữa kỳ",
     time: "Tuần 3-7",
     description: "BM-03 (≥ 40% khối lượng)",
     matchedStatuses: ["DANG_THUC_HIEN"],
   },
   {
-    id: 5,
+    id: 4,
     label: "Check-point Demo",
     time: "Tuần 11",
     description: "Kiểm tra sản phẩm (≥ 70%)",
     matchedStatuses: ["DA_DANH_GIA_GIUA_KY"],
   },
   {
-    id: 6,
+    id: 5,
     label: "Nộp hồ sơ bảo vệ",
     time: "Tuần 13",
     description: "Bản cứng & Đạo văn < 20%",
     matchedStatuses: ["DA_KIEM_TRA_DEMO", "CHO_DUYET_HO_SO"],
   },
   {
-    id: 7,
+    id: 6,
     label: "GVPB phản biện",
     time: "Tuần 14",
     description: "BM-06 & Cho phép bảo vệ",
     matchedStatuses: ["CHO_PHAN_BIEN"],
   },
   {
-    id: 8,
+    id: 7,
     label: "Bảo vệ Hội đồng",
     time: "Tuần 15-16",
     description: "Chấm điểm BM-07 & Lưu hồ sơ",
@@ -84,10 +77,10 @@ export default function TimelineStepper({ status }: TimelineStepperProps) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
         <div>
           <h3 className="font-bold text-slate-900 dark:text-white">
-            Tiến trình Khóa luận / Chuyên đề tốt nghiệp (UC-04)
+            Tiến trình Khóa luận / Chuyên đề tốt nghiệp
           </h3>
           <p className="text-xs text-slate-500">
-            Quy trình chuẩn 3 giai đoạn – 8 bước của Khoa Công nghệ Thông tin
+            Quy trình chuẩn 3 giai đoạn – 7 bước của Khoa Công nghệ Thông tin
           </p>
         </div>
         {isDisqualified && (

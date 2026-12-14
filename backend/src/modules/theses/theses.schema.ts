@@ -25,6 +25,10 @@ export const setEligibilitySchema = z.object({
   eligibilityNote: z.string().trim().optional(),
 });
 
+export const rejectTopicSchema = z.object({
+  reason: z.string().trim().min(1, "Vui lòng nhập lý do từ chối đề tài"),
+});
+
 export const confirmSupervisorSchema = z.object({
   accepted: z.boolean({ message: "accepted (boolean) là bắt buộc" }),
   note: z.string().trim().optional(),
