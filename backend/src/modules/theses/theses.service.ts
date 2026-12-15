@@ -241,7 +241,7 @@ export async function setEligibility(id: number, input: SetEligibilityInput) {
 export async function rejectTopic(id: number, reason: string) {
   const thesis = await prisma.thesis.findUnique({
     where: { id },
-    include: { student: true, batch: true },
+    include: { student: true },
   });
   if (!thesis) {
     throw new Error("Không tìm thấy hồ sơ");
